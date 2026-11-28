@@ -77,10 +77,10 @@ docker compose up --build
 
 Open http://localhost:8080. Two containers run:
 
-- **api:** Django on gunicorn (port 8000), as a non-root user. Secrets are read from the environment when it starts and are never copied into the image.
+- **api:** Django on gunicorn, as a non-root user. It isn't published to your machine: only nginx reaches it, over the compose network. Secrets are read from the environment when it starts and are never copied into the image.
 - **web:** the Vite build served by nginx (port 8080). nginx passes `/api` to the `api` container, so the browser talks to one address and needs no CORS setup. It starts once the API's healthcheck passes.
 
-`backend/Dockerfile` has three stages: `deps` (packages, cached until `requirements.txt` changes), `test` (ruff and pytest run inside the build) and `runtime` (the image that ships, without tests or dev tools). Run the checks on their own with `docker build --target test backend`. CI builds the test stage and both images on every pull request.
+`backend/Dockerfile` has four stages: `deps` (packages, cached until `requirements.txt` changes), `test` (ruff and pytest run inside the build), `source` (the code with tests removed) and `runtime` (the image that ships, without tests or dev tools in any layer). Run the checks on their own with `docker build --target test backend`. CI builds the test stage and both images on every pull request.
 
 ### Environment variables
 
@@ -126,7 +126,7 @@ Every error, including bad input and unexpected crashes, has the same shape: `{"
 ```
 docker-compose.yml   runs the API and the nginx-served frontend together
 backend/
-  Dockerfile         deps -> test -> runtime stages
+  Dockerfile         deps -> test -> source -> runtime stages
   config/            Django settings (from environment variables) and URLs
   planner/
     risk.py          the spec's risk table and load rules
