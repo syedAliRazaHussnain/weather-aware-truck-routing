@@ -1,0 +1,34 @@
+# Runs the whole app locally: docker compose up --build, then open http://localhost:8080
+# The live site is still hosted on Vercel; this is for running it on any machine or server.
+services:
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    # ORS_API_KEY comes from backend/.env (copy backend/.env.example), read at run time.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # A real deploy sets its own secret; this default is only for running locally.
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-docker-only-not-secret}
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+    # No published port: only nginx (web) talks to the API, over the compose network.
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    # Start the site only once the API's healthcheck passes.
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

@@ -21,7 +21,9 @@ from planner.clients.errors import (
 from planner.geo import Point, Step
 from planner.routes import Route
 
-BASE_URL = "https://api.openrouteservice.org"
+# api.openrouteservice.org was shut down on 2026-11-24 in favour of api.heigit.org,
+# where routing lives under /openrouteservice/v2 and place search under /pelias/v1.
+BASE_URL = "https://api.heigit.org"
 SERVICE = "routing service"
 LB_PER_TONNE = 2204.62  # ORS takes weight limits in metric tonnes
 END_RADIUS_M = 5_000  # #6: origin and destination snap to a truck road within 5 km
@@ -112,7 +114,8 @@ class OrsClient:
             },
             **extra,
         }
-        answer = self._send("POST", "/v2/directions/driving-hgv/geojson", json=body)
+        path = "/openrouteservice/v2/directions/driving-hgv/geojson"
+        answer = self._send("POST", path, json=body)
         return [parse_route(feature) for feature in answer["features"]]
 
     def truck_route(self, points: list[Point], gross_lb: float) -> Route:
@@ -134,13 +137,13 @@ class OrsClient:
         params = {"text": text, "size": size}
         if focus is not None:
             params["focus.point.lat"], params["focus.point.lon"] = focus
-        answer = self._send("GET", "/geocode/autocomplete", params=params)
+        answer = self._send("GET", "/pelias/v1/autocomplete", params=params)
         return [_place(f) for f in answer.get("features", [])]
 
     def nearest_place(self, point: Point) -> Place | None:
         """The nearest town to a point, to suggest when a point has no road nearby."""
         params = {"point.lat": point[0], "point.lon": point[1], "size": 1, "layers": "locality"}
-        features = self._send("GET", "/geocode/reverse", params=params).get("features", [])
+        features = self._send("GET", "/pelias/v1/reverse", params=params).get("features", [])
         return _place(features[0]) if features else None
 
 

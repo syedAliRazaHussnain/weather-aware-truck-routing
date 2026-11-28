@@ -1,0 +1,7 @@
+# Kept out of the image: packages are installed fresh inside it, and dist is rebuilt there.
+node_modules/
+dist/
+.env
+.env.*
+Dockerfile
+.dockerignore

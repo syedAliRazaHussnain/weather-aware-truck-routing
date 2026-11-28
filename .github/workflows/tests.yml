@@ -62,3 +62,19 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The test stage runs ruff and pytest inside the image; the build fails if they fail.
+      - name: API test stage (lint + tests in the container)
+        run: docker build --target test backend
+
+      - name: API runtime image
+        run: docker build --target runtime -t truck-api backend
+
+      - name: Web image
+        run: docker build -t truck-web frontend
