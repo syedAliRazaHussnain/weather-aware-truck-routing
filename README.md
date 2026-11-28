@@ -67,6 +67,21 @@ npm run dev
 
 Open http://localhost:5173.
 
+### Running it with Docker
+
+You need Docker and your ORS key in `backend/.env` (copy `backend/.env.example`). Then, from the repo root:
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080. Two containers run:
+
+- **api:** Django on gunicorn (port 8000), as a non-root user. Secrets are read from the environment when it starts and are never copied into the image.
+- **web:** the Vite build served by nginx (port 8080). nginx passes `/api` to the `api` container, so the browser talks to one address and needs no CORS setup. It starts once the API's healthcheck passes.
+
+`backend/Dockerfile` has three stages: `deps` (packages, cached until `requirements.txt` changes), `test` (ruff and pytest run inside the build) and `runtime` (the image that ships, without tests or dev tools). Run the checks on their own with `docker build --target test backend`. CI builds the test stage and both images on every pull request.
+
 ### Environment variables
 
 | Variable | Where | Purpose |
@@ -90,7 +105,7 @@ The settings also accept Render's domain automatically, so the same code runs on
 ## Tests
 
 ```bash
-cd backend && ruff check . && python -m pytest          # 215 tests
+cd backend && ruff check . && python -m pytest          # 216 tests
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build   # 39 tests
 ```
 
@@ -109,7 +124,9 @@ Every error, including bad input and unexpected crashes, has the same shape: `{"
 ## Project structure
 
 ```
+docker-compose.yml   runs the API and the nginx-served frontend together
 backend/
+  Dockerfile         deps -> test -> runtime stages
   config/            Django settings (from environment variables) and URLs
   planner/
     risk.py          the spec's risk table and load rules
@@ -120,6 +137,9 @@ backend/
     clients/         OpenRouteService and Open-Meteo
     service.py       the eight plan steps and helpful problems
     views.py         the three endpoints
+frontend/
+  Dockerfile         build with Node, serve with nginx
+  nginx.conf         serves the app, passes /api to the API container
 frontend/src/
   api/               types mirroring the API, and the client
   components/        form, map, slider, legend, results, problem panel
