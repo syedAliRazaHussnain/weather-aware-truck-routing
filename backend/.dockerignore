@@ -1,0 +1,13 @@
+# Kept out of the image. .env holds secrets: they are passed in at run time instead.
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+db.sqlite3
+Dockerfile
+.dockerignore

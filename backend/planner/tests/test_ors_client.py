@@ -75,6 +75,23 @@ def test_the_api_key_goes_in_a_header_not_the_url():
     assert "test-key" not in session.calls[0]["url"]
 
 
+def test_requests_go_to_the_heigit_urls():
+    """api.openrouteservice.org was shut down on 2026-11-24; routing and search moved."""
+    client, session = client_with(
+        FakeResponse(200, fixture("ors_route_via.json")),
+        FakeResponse(200, fixture("ors_autocomplete.json")),
+        FakeResponse(200, fixture("ors_reverse.json")),
+    )
+    client.truck_route([DENVER, SALT_LAKE_CITY], gross_lb=60_000)
+    client.autocomplete("springfield", focus=DENVER)
+    client.nearest_place(DENVER)
+    assert [call["url"] for call in session.calls] == [
+        "https://api.heigit.org/openrouteservice/v2/directions/driving-hgv/geojson",
+        "https://api.heigit.org/pelias/v1/autocomplete",
+        "https://api.heigit.org/pelias/v1/reverse",
+    ]
+
+
 def test_alternatives_ask_ors_for_three_routes():
     """#14: short trips use ORS's own alternatives."""
     client, session = client_with(FakeResponse(200, fixture("ors_route_via.json")))
